@@ -1465,6 +1465,17 @@
           "type": "boolean",
           "default": "true",
           "description": "Add keepalive fallbacks and private connection reuse for `herdr --remote`. Set false to run plain ssh unchanged."
+        },
+        {
+          "key": "remote.predictive_echo",
+          "type": "enum",
+          "default": "\"off\"",
+          "description": "Draw typed characters locally before the remote echo arrives, like Mosh. \"adaptive\" predicts only on slow links; \"always\" predicts on every remote link.",
+          "values": [
+            "off",
+            "adaptive",
+            "always"
+          ]
         }
       ]
     },

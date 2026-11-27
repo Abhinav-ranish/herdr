@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- `herdr --remote` can draw what you type before the remote echo arrives, like Mosh. Set `[remote] predictive_echo = "adaptive"` to predict on slow links or `"always"` for every remote link. It is off by default, and predictions stay hidden until the pane echoes, so password prompts never show them.
+
 ## [0.9.5] - 2026-10-14
 
 This is a hotfix release for v0.9.4. See the v0.9.4 notes for the full feature release: https://github.com/herdrdev/herdr/releases/tag/v0.9.4

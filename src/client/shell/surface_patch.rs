@@ -245,6 +245,13 @@ impl ClientShellState {
             }
             self.invalidate_link_hover();
             self.reconcile_input_source();
+            self.reconcile_predictions(std::time::Instant::now());
+            if self.predictions_need_compose() {
+                // Predicted glyphs on screen, or ones this patch made visible by confirming
+                // the epoch, are only drawn or erased by a full compose.
+                crate::render_prof::event("client_surface_patch.fallback.prediction");
+                return ClientPaneSurfacePatchOutcome::Applied(None);
+            }
         } else {
             let mut next = current.clone();
             if !apply_patch_to_surface(&mut next, &patch) {

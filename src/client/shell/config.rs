@@ -90,6 +90,7 @@ impl ClientShellState {
                     self.config.agent_panel_sort = agent_panel_sort;
                 }
                 self.set_local_config_diagnostic(self.config.local_config_diagnostic(&diagnostics));
+                self.prediction.set_mode(self.config.predictive_echo);
                 if let Some(snapshot) = self.snapshot.as_deref() {
                     let profile = snapshot.server_keybindings_toml.clone();
                     let commands = snapshot.commands.clone();
@@ -159,7 +160,15 @@ impl ClientShellConfig {
             preferences: preferences::ClientChromePreferences::default(),
             startup_config_diagnostic: None,
             startup_onboarding: false,
+            predictive_echo: config.remote.predictive_echo,
+            prediction_excluded_key: config.remote_image_paste_key().ok().flatten(),
+            remote_session: false,
         }
+    }
+
+    pub(crate) fn with_remote_session(mut self, remote_session: bool) -> Self {
+        self.remote_session = remote_session;
+        self
     }
 
     pub(crate) fn with_startup_config_diagnostic(mut self, diagnostic: Option<String>) -> Self {
@@ -321,6 +330,7 @@ impl ClientShellConfig {
             match config.live_keybinds_with_diagnostics() {
                 Ok((mut keybinds, keybind_diagnostics)) => {
                     self.local_keys = config.keys.clone();
+                    self.prediction_excluded_key = config.remote_image_paste_key().ok().flatten();
                     if self.keybinding_source == ClientShellKeybindingSource::RemoteLocal {
                         keybinds.keybinds.custom_commands.clear();
                     }
@@ -373,6 +383,9 @@ impl ClientShellConfig {
             self.theme_runtime = crate::app::client_theme_runtime_from_config(config);
             self.theme_name = self.theme_runtime.manual_name.clone();
             self.palette = crate::app::client_palette_from_config(config);
+        }
+        if !invalid_section("remote") {
+            self.predictive_echo = config.remote.predictive_echo;
         }
         if !invalid_section("experimental") {
             self.switch_ascii_input_source_in_prefix =

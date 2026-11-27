@@ -121,6 +121,15 @@ manage_ssh_config = true
 
 When enabled, `herdr --remote` writes a private temporary SSH config that includes your user and system SSH configs first, then adds fallback `ServerAliveInterval` and `ServerAliveCountMax` values. Your own keepalive settings win. Linux and macOS clients also use a private per-attach OpenSSH control socket to reuse the first authenticated connection; Windows OpenSSH does not. Set `manage_ssh_config = false` to run remote attach through plain `ssh` without Herdr's generated config or control socket.
 
+On slow links, `predictive_echo` draws the characters you type before the remote echo arrives, like Mosh. It is off by default.
+
+```toml
+[remote]
+predictive_echo = "adaptive" # "off", "adaptive" (only when the measured round trip is slow), or "always"
+```
+
+Predictions only cover plain printable characters typed at the cursor of the focused pane. Each new line of input starts hidden: Herdr shows predictions only after the pane has echoed one of them, so password prompts that do not echo never show predicted text. Unconfirmed characters are underlined on slow links, and any mismatch, cursor jump, or timeout drops them and shows the remote screen.
+
 ## Keybindings
 
 For a guided introduction to the prefix and a vetted prefix-free setup, see [Keyboard](/docs/keyboard/).

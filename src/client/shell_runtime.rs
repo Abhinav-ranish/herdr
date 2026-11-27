@@ -800,15 +800,25 @@ pub(super) fn finish_client_shell_input(
             }
             continue;
         }
-        if !active_endpoint_online {
-            continue;
-        }
-        if pending_activation.is_some() {
+        if !active_endpoint_online || pending_activation.is_some() {
             // Pane input and non-focus host effects do not cross the frozen handoff boundary.
+            if let Some(shell) = state.shell.as_mut() {
+                shell.discard_predictions();
+            }
             continue;
         }
         write_to_server(endpoints, &request).map_err(ClientError::ConnectionLost)?;
+        if let Some(shell) = state.shell.as_mut() {
+            shell.observe_sent_input(&request, std::time::Instant::now());
+        }
     }
+    // Predicted glyphs appear or vanish as keys are sent, without a surface update.
+    let frame = match state.shell.as_mut() {
+        Some(shell) if shell.prediction_repaint_pending() => shell
+            .compose(state.reported_size.0, state.reported_size.1)
+            .or(frame),
+        _ => frame,
+    };
     if let Some(frame) = frame {
         if pending_activation.is_some() {
             state.present_frame(frame);

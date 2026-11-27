@@ -51,6 +51,11 @@ pub(crate) struct ClientShellConfig {
     pub(super) preferences: preferences::ClientChromePreferences,
     pub(super) startup_config_diagnostic: Option<String>,
     pub(super) startup_onboarding: bool,
+    pub(super) predictive_echo: crate::config::PredictiveEchoConfig,
+    /// The local image paste shortcut is never predicted, even when bound to a plain key.
+    pub(super) prediction_excluded_key: Option<crate::config::KeyCombo>,
+    /// `herdr --remote`: every endpoint, Local included, is across a network link.
+    pub(super) remote_session: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -895,6 +900,8 @@ pub(crate) struct ClientShellState {
     pub(super) last_composed_size: Option<(u16, u16)>,
     pub(super) last_composed_at: Option<std::time::Instant>,
     pub(super) selection_repaint_deadline: Option<std::time::Instant>,
+    /// Predictive local echo for the focused remote pane; client presentation state only.
+    pub(super) prediction: super::prediction::PredictionEngine,
     pub(super) hits: ShellHitMap,
     pub(super) endpoints: Vec<ClientShellEndpoint>,
     pub(super) active_endpoint_id: ClientEndpointId,
@@ -1029,8 +1036,10 @@ impl ClientShellState {
                 .or_default()
                 .extend(saved.collapsed_groups);
         }
+        let prediction = super::prediction::PredictionEngine::new(config.predictive_echo);
         Self {
             machine_diagnostics: Default::default(),
+            prediction,
             config,
             snapshot: None,
             active_snapshot_generation: None,
@@ -1807,6 +1816,7 @@ impl ClientShellState {
         self.invalidate_link_hover();
         self.resume_mobile_switcher_if_ready();
         self.reconcile_input_source();
+        self.reconcile_predictions(std::time::Instant::now());
     }
 
     pub(crate) fn tick_popup_pending(&mut self, now: std::time::Instant) {
@@ -1883,6 +1893,7 @@ impl ClientShellState {
         self.selection_autoscroll_deadline
             .into_iter()
             .chain(self.selection_repaint_deadline)
+            .chain(self.prediction.deadline())
             .min()
             .map(|deadline| deadline.saturating_duration_since(now).min(default))
             .unwrap_or(default)

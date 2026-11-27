@@ -411,6 +411,11 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Set false to run plain ssh against your ssh config unchanged — this does not
 # force keepalive or multiplexing off, it only stops herdr from adding its own.
 # manage_ssh_config = true
+# Predictive local echo for remote panes: "off", "adaptive" (slow links only), or "always".
+# Typed characters are drawn locally (underlined while unconfirmed on slow links) until the
+# remote echo arrives. Nothing is drawn until the pane has echoed once, so password prompts
+# stay hidden.
+# predictive_echo = "off"
 
 [experimental]
 # Allow launching herdr from inside a herdr-managed pane.

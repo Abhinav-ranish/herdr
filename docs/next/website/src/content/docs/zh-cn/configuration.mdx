@@ -121,6 +121,15 @@ manage_ssh_config = true
 
 启用后，`herdr --remote` 会写入一份私有的临时 SSH 配置：先包含用户和系统 SSH 配置，再添加兜底的 `ServerAliveInterval` 和 `ServerAliveCountMax` 值。你自己的保活设置优先。Linux 和 macOS 客户端还会为每次远程连接使用私有的 OpenSSH control socket，以复用首次通过身份验证的连接；Windows OpenSSH 不使用此复用方式。设置 `manage_ssh_config = false` 可通过普通 `ssh` 进行远程连接，不使用 Herdr 生成的配置或 control socket。
 
+在慢速链路上，`predictive_echo` 会像 Mosh 一样，在远程回显到达之前先在本地显示你输入的字符。默认关闭。
+
+```toml
+[remote]
+predictive_echo = "adaptive" # "off"、"adaptive"（仅在测得的往返时间较慢时）或 "always"
+```
+
+预测只覆盖在聚焦窗格光标处输入的普通可打印字符。每段新的输入都从隐藏状态开始：只有在窗格回显了其中一个预测字符之后，Herdr 才会显示预测，因此不回显的密码提示永远不会显示预测文本。在慢速链路上，未确认的字符带有下划线；一旦出现不一致、光标跳动或超时，预测就会被丢弃并显示远程屏幕。
+
 ## 按键绑定
 
 有关前缀键的引导式介绍和经过验证的免前缀配置，请参阅[键盘](/docs/keyboard/)。

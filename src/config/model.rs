@@ -1062,14 +1062,29 @@ pub struct RemoteConfig {
     /// Add keepalive fallbacks and private connection reuse for `herdr --remote`.
     /// Set false to run plain ssh unchanged. Default: true.
     pub manage_ssh_config: bool,
+    /// Draw typed characters locally before the remote echo arrives, like Mosh.
+    /// "adaptive" predicts only on slow links; "always" predicts on every remote link.
+    /// Default: "off".
+    pub predictive_echo: PredictiveEchoConfig,
 }
 
 impl Default for RemoteConfig {
     fn default() -> Self {
         Self {
             manage_ssh_config: true,
+            predictive_echo: PredictiveEchoConfig::Off,
         }
     }
+}
+
+/// Client-side predictive local echo for remote panes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PredictiveEchoConfig {
+    #[default]
+    Off,
+    Adaptive,
+    Always,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -1634,6 +1649,24 @@ switch_ascii_input_source_in_prefix = true
 "#;
         let config: Config = toml::from_str(toml).unwrap();
         assert!(config.experimental.switch_ascii_input_source_in_prefix);
+    }
+
+    #[test]
+    fn remote_predictive_echo_defaults_off_and_parses_modes() {
+        assert_eq!(
+            Config::default().remote.predictive_echo,
+            PredictiveEchoConfig::Off
+        );
+        for (raw, expected) in [
+            ("off", PredictiveEchoConfig::Off),
+            ("adaptive", PredictiveEchoConfig::Adaptive),
+            ("always", PredictiveEchoConfig::Always),
+        ] {
+            let config: Config =
+                toml::from_str(&format!("[remote]\npredictive_echo = \"{raw}\"\n")).unwrap();
+            assert_eq!(config.remote.predictive_echo, expected);
+        }
+        assert!(toml::from_str::<Config>("[remote]\npredictive_echo = \"sometimes\"\n").is_err());
     }
 
     #[test]
